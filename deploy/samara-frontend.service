@@ -1,0 +1,13 @@
+[Unit]
+Description=Samara Frontend static file server (optional)
+After=network.target
+
+[Service]
+Type=simple
+User=www-data
+WorkingDirectory=/home/USER/samara/frontend
+ExecStart=/usr/bin/python3 -m http.server 8080 --directory dist
+Restart=always
+
+[Install]
+WantedBy=multi-user.target

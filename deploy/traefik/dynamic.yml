@@ -1,0 +1,25 @@
+http:
+  middlewares:
+    redirect-to-https:
+      redirectScheme:
+        scheme: https
+        permanent: true
+    traefik-auth:
+      basicAuth:
+        usersFile: /etc/traefik/htpasswd
+
+  routers:
+    http-catchall:
+      rule: HostRegexp(`{host:.+}`)
+      entryPoints:
+        - web
+      middlewares:
+        - redirect-to-https
+      service: noop@internal
+    traefik-dashboard:
+      rule: HostRegexp(`{host:.+}`) && PathPrefix(`/traefik`)
+      entryPoints:
+        - websecure
+      service: api@internal
+      middlewares:
+        - traefik-auth

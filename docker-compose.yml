@@ -1,0 +1,85 @@
+version: '3.8'
+services:
+  traefik:
+    image: traefik:latest
+    command:
+      - --providers.docker=true
+      - --providers.docker.exposedbydefault=false
+      - --providers.file.filename=/etc/traefik/dynamic.yml
+      - --entryPoints.web.address=:80
+      - --entryPoints.websecure.address=:443
+      - --certificatesresolvers.le.acme.tlschallenge=true
+      - --certificatesresolvers.le.acme.email=${LETSENCRYPT_EMAIL:-admin@seu.dominio.com}
+      - --certificatesresolvers.le.acme.storage=/letsencrypt/acme.json
+      - --api.dashboard=true
+      - --log.level=INFO
+    ports:
+      - '80:80'
+      - '443:443'
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      - ./deploy/traefik/acme.json:/letsencrypt/acme.json
+      - ./deploy/traefik/traefik.yml:/etc/traefik/traefik.yml:ro
+      - ./deploy/traefik/dynamic.yml:/etc/traefik/dynamic.yml:ro
+      - ./deploy/traefik/htpasswd:/etc/traefik/htpasswd:ro
+    networks:
+      - samara-net
+
+  db:
+    image: postgres:15-alpine
+    restart: always
+    environment:
+      POSTGRES_USER: samara_user
+      POSTGRES_PASSWORD: samara_pass
+      POSTGRES_DB: samara_db
+    volumes:
+      - db_data:/var/lib/postgresql/data
+    networks:
+      - samara-net
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    restart: always
+    env_file:
+      - ./backend/.env.docker
+    environment:
+      - PORT=4000
+    expose:
+      - '4000'
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.samara-api.rule=Host(`${DOMAIN:-seu.dominio.com}`) && PathPrefix(`/api`)"
+      - "traefik.http.routers.samara-api.entrypoints=websecure"
+      - "traefik.http.routers.samara-api.tls=true"
+      - "traefik.http.routers.samara-api.tls.certresolver=le"
+      - "traefik.http.services.samara-api.loadbalancer.server.port=4000"
+    depends_on:
+      - db
+    networks:
+      - samara-net
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    restart: always
+    expose:
+      - '80'
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.samara.rule=Host(`${DOMAIN:-seu.dominio.com}`)"
+      - "traefik.http.routers.samara.entrypoints=websecure"
+      - "traefik.http.routers.samara.tls=true"
+      - "traefik.http.routers.samara.tls.certresolver=le"
+      - "traefik.http.services.samara.loadbalancer.server.port=80"
+    networks:
+      - samara-net
+
+volumes:
+  db_data:
+
+networks:
+  samara-net:
+    driver: bridge

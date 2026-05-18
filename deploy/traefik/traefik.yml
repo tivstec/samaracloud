@@ -1,0 +1,25 @@
+entryPoints:
+  web:
+    address: ":80"
+  websecure:
+    address: ":443"
+
+providers:
+  docker:
+    exposedByDefault: false
+  file:
+    filename: /etc/traefik/dynamic.yml
+
+api:
+  dashboard: true
+  insecure: false
+
+log:
+  level: INFO
+
+certificatesResolvers:
+  le:
+    acme:
+      email: admin@seu.dominio.com
+      storage: /letsencrypt/acme.json
+      tlsChallenge: {}

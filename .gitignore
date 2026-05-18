@@ -1,0 +1,20 @@
+# Node modules
+node_modules/
+
+# Environment
+.env
+backend/.env
+backend/.env.docker
+frontend/.env
+
+# Build output
+dist/
+
+# Traefik and generated files
+deploy/traefik/acme.json
+deploy/traefik/htpasswd
+
+# Logs and editor files
+*.log
+npm-debug.log*
+.DS_Store

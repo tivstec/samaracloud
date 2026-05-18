@@ -1,0 +1,20 @@
+version: '3.8'
+services:
+  db:
+    volumes:
+      - db_data:/var/lib/postgresql/data
+
+  backend:
+    environment:
+      - NODE_ENV=production
+    volumes:
+      - backend_logs:/var/log/samara/backend
+
+  frontend:
+    volumes:
+      - frontend_logs:/var/log/samara/frontend
+
+volumes:
+  db_data:
+  backend_logs:
+  frontend_logs:
